@@ -1,0 +1,34 @@
+# =========================
+# Stage 1: Build Spring Boot Backend using Maven
+# =========================
+FROM maven:3.9.9-eclipse-temurin-17 AS build
+
+WORKDIR /app
+
+# Install git and clone directly from GitHub
+RUN apt-get update && apt-get install -y git && \
+    git clone https://github.com/suneethabulla/Employee-Management-System.git .
+
+# Move into backend source folder
+WORKDIR /app/ems-backend
+
+# Build WAR file (skip tests for faster build)
+RUN mvn clean package -DskipTests
+
+# =========================
+# Stage 2: Deploy WAR to Tomcat
+# =========================
+FROM tomcat:9.0-jdk17-temurin
+
+WORKDIR /usr/local/tomcat
+
+# Remove default webapps
+RUN rm -rf webapps/*
+
+# Copy built WAR file into Tomcat webapps folder
+COPY --from=build /app/ems-backend/target/*.war webapps/ems-backend.war
+
+EXPOSE 8080
+
+# Start Tomcat server
+CMD ["catalina.sh", "run"]
